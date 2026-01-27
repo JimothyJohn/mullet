@@ -18,6 +18,13 @@ trigger: always_on
         pub async fn start_wasm() -> Result<(), wasm_bindgen::JsValue> { ... }
         ```
 
+## 2. AWS Lambda Deployment (Cross-Compilation)
+*   **Architecture Mismatch**: AWS Lambda defaults to `x86_64`. M1/M2/M3 Macs build `arm64`.
+*   **GLIBC Mismatch**: Cross-compiling for `x86_64-unknown-linux-gnu` on macOS often links against a newer `glibc` than Lambda provides (Amazon Linux 2), causing runtime errors like `version 'GLIBC_2.29' not found`.
+*   **Fix**: ALWAYS compile for **`x86_64-unknown-linux-musl`** (static linking) when deploying from macOS.
+    *   **Command**: `cargo lambda build --release --target x86_64-unknown-linux-musl --bin backend`
+
+
 ## 2. Dependencies
 *   **Heapless & Serde**: The `heapless` crate does not enable `serde` support by default.
     *   **Fix**: Use `heapless = { version = "...", features = ["serde"] }` in `core/Cargo.toml`.

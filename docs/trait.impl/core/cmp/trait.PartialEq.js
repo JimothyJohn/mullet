@@ -1,0 +1,9 @@
+(function() {
+    var implementors = Object.fromEntries([["app_core",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.92.0/core/cmp/trait.PartialEq.html\" title=\"trait core::cmp::PartialEq\">PartialEq</a> for <a class=\"enum\" href=\"app_core/enum.CategoryEnum.html\" title=\"enum app_core::CategoryEnum\">CategoryEnum</a>"],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.92.0/core/cmp/trait.PartialEq.html\" title=\"trait core::cmp::PartialEq\">PartialEq</a> for <a class=\"enum\" href=\"app_core/enum.Page.html\" title=\"enum app_core::Page\">Page</a>"],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.92.0/core/cmp/trait.PartialEq.html\" title=\"trait core::cmp::PartialEq\">PartialEq</a> for <a class=\"enum\" href=\"app_core/enum.ProjectType.html\" title=\"enum app_core::ProjectType\">ProjectType</a>"]]],["demo",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.92.0/core/cmp/trait.PartialEq.html\" title=\"trait core::cmp::PartialEq\">PartialEq</a> for <a class=\"enum\" href=\"demo/app/enum.PageEnum.html\" title=\"enum demo::app::PageEnum\">PageEnum</a>"],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.92.0/core/cmp/trait.PartialEq.html\" title=\"trait core::cmp::PartialEq\">PartialEq</a> for <a class=\"enum\" href=\"demo/components/generic_form/enum.ItemType.html\" title=\"enum demo::components::generic_form::ItemType\">ItemType</a>"]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":57,"fragment_lengths":[794,568]}

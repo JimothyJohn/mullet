@@ -1,3 +1,9 @@
+#![warn(missing_docs)]
+//! # Demo Application
+//!
+//! The frontend implementation for the Mullet framework demo.
+//! This crate contains the logic for the WASM/Native application,
+//! including state management, UI rendering, and API integration.
 mod app;
 mod components;
 mod pages;

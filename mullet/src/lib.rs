@@ -164,18 +164,19 @@ impl<S: MulletState + 'static> eframe::App for MulletApp<S> {
                 );
 
                 ui.scope_builder(egui::UiBuilder::new().max_rect(toggle_rect), |ui| {
-                     let icon = if self.dark_mode { "🔆" } else { "🌙" };
-                     if widgets::interact_icon_button(
-                         ui,
-                         icon,
-                         egui::vec2(toggle_size, toggle_size),
-                         &colors,
-                         false
-                     ).on_hover_text("Toggle Theme")
-                     .clicked()
-                     {
-                         self.dark_mode = !self.dark_mode;
-                     }
+                    let icon = if self.dark_mode { "🔆" } else { "🌙" };
+                    if widgets::interact_icon_button(
+                        ui,
+                        icon,
+                        egui::vec2(toggle_size, toggle_size),
+                        &colors,
+                        false,
+                    )
+                    .on_hover_text("Toggle Theme")
+                    .clicked()
+                    {
+                        self.dark_mode = !self.dark_mode;
+                    }
                 });
             });
 
@@ -183,7 +184,6 @@ impl<S: MulletState + 'static> eframe::App for MulletApp<S> {
         let screen_rect = ctx.input(|i| i.viewport_rect());
         let margin = 96.0;
         let fab_size = 64.0; // Twice as big as original 24-30ish
-
 
         egui::Area::new(egui::Id::new("bottom_right_fab"))
             .fixed_pos(egui::pos2(
@@ -198,13 +198,11 @@ impl<S: MulletState + 'static> eframe::App for MulletApp<S> {
                 // Just the Main Menu FAB
                 // Theme Toggle moved to top right per user request.
 
-                 if widgets::interact_kebab_button(
-                     ui,
-                     egui::vec2(fab_size, fab_size),
-                     &colors
-                 ).clicked() {
-                      self.menu_open = !self.menu_open;
-                 }
+                if widgets::interact_kebab_button(ui, egui::vec2(fab_size, fab_size), &colors)
+                    .clicked()
+                {
+                    self.menu_open = !self.menu_open;
+                }
             });
 
         let screen_rect = ctx.input(|i| i.viewport_rect());

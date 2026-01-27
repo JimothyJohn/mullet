@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["function_handler","handle_add_customer","handle_add_product","handle_add_project","handle_get_state","handle_update_customer","handle_update_product","handle_update_project","json_response","main"],"mod":["db"]};

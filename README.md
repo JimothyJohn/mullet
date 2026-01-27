@@ -48,6 +48,7 @@ cargo run -p demo
 
 - **`mullet/`**: The Framework. Reusable UI library components and app shell.
 - **`demo/`**: The Implementation. Example app consuming `mullet`.
+- **`backend/`**: The Server. AWS Lambda function (DynamoDB access).
 - **`app_core/`**: The Brain. Pure Rust logic, state management, and data structures. Platform agnostic.
 
 ---

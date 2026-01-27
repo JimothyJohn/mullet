@@ -4,4 +4,5 @@ members = [
     "app_core",
     "mullet",
     "demo",
+    "backend",
 ]

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["CategoryEnum","Page","ProjectType"],"struct":["AppState","Customer","Product","Project"]};

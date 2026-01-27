@@ -1,20 +1,22 @@
+use crate::app::{AppMsg, API_URL};
 use crate::components::generic_form::{FormAction, GenericForm, ItemType};
-use app_core::AppState;
+use app_core::{AppState, Customer, Product, Project};
 use eframe::egui::{self, Ui};
 use mullet::style::{Colors, Theme};
+use std::sync::mpsc::Sender;
 
 /// Common interface for all application pages.
 ///
 /// Each page must implement `show` to render its content using the `egui::Ui`.
 pub trait PageImpl {
-    fn show(&mut self, ui: &mut Ui, state: &mut AppState, colors: &Colors);
+    fn show(&mut self, ui: &mut Ui, state: &mut AppState, colors: &Colors, tx: &Sender<AppMsg>);
 }
 
 // About Page (Was Home) - "advin.io"
 /// The static "About" page displaying the branding and tagline.
 pub struct About;
 impl PageImpl for About {
-    fn show(&mut self, ui: &mut Ui, _state: &mut AppState, colors: &Colors) {
+    fn show(&mut self, ui: &mut Ui, _state: &mut AppState, colors: &Colors, _tx: &Sender<AppMsg>) {
         // Main Content (Centered Top)
         ui.vertical_centered(|ui| {
             ui.add_space(50.0);
@@ -59,7 +61,7 @@ impl Default for ItemList {
 }
 
 impl PageImpl for ItemList {
-    fn show(&mut self, ui: &mut Ui, state: &mut AppState, colors: &Colors) {
+    fn show(&mut self, ui: &mut Ui, state: &mut AppState, colors: &Colors, tx: &Sender<AppMsg>) {
         ui.vertical_centered(|ui| {
             ui.add_space(30.0);
             ui.label(Theme::h2("Item List", colors));
@@ -103,145 +105,190 @@ impl PageImpl for ItemList {
 
         ui.add_space(20.0);
 
-        if self.show_popup {
-            let mut open = true;
-            let title = if self.editing_id.is_some() {
-                "Edit Item"
-            } else {
-                "New Item"
-            };
-            let submit_label = if self.editing_id.is_some() {
-                "Update"
-            } else {
-                "Add"
-            };
+        // Modal
+        use crate::components::modal::Modal;
 
-            // 1. Backdrop Area (Full Screen, Low Z-order within Foreground)
-            egui::Area::new(egui::Id::new("form_backdrop"))
-                .order(egui::Order::Foreground)
-                .fixed_pos(egui::pos2(0.0, 0.0))
-                .interactable(true)
-                .show(ui.ctx(), |ui| {
-                    let screen_rect = ui.ctx().input(|i| i.viewport_rect());
+        // Prepare Title and Labels (Immutable borrow of editing_id)
+        let title = if self.editing_id.is_some() {
+            "Edit Item"
+        } else {
+            "New Item"
+        };
+        let submit_label = if self.editing_id.is_some() {
+            "Update"
+        } else {
+            "Add"
+        };
 
-                    // Draw Dark Background
-                    ui.painter().rect_filled(
-                        screen_rect,
-                        egui::CornerRadius::ZERO,
-                        egui::Color32::from_black_alpha(200),
-                    );
+        // SPLIT BORROWS:
+        // extracting mutable references to fields so closure can capture them
+        // disjointly from self.show_popup (which is passed to Modal).
+        let generic_form = &mut self.generic_form;
+        let editing_id = &mut self.editing_id;
 
-                    // Handle Dismissal Click
-                    // We interact with the whole screen. If the click isn't caught by the window on top, we close.
-                    let backdrop_response =
-                        ui.interact(screen_rect, ui.id().with("interact"), egui::Sense::click());
-                    if backdrop_response.clicked() {
-                        open = false;
+        // Modal Logic
+        // Returns `Some(true)` if we should close via Cancel/Submit.
+        // Modal itself handles Backdrop/ESC closure via &mut self.show_popup.
+        let should_close = Modal::new(egui::Id::new("item_modal"), title, &mut self.show_popup)
+            .show(ui.ctx(), colors, |ui| {
+                match generic_form.show(ui, submit_label, colors) {
+                    FormAction::Cancel => {
+                        return true; // Signal to close
                     }
-                });
+                    FormAction::AddOrUpdate {
+                        item_type,
+                        name,
+                        description,
+                        project_type,
+                        expensive,
+                        email,
+                        active,
+                        price,
+                        category,
+                    } => {
+                        match item_type {
+                            ItemType::Project => {
+                                let p = Project {
+                                    id: if let Some(id) = *editing_id {
+                                        id
+                                    } else {
+                                        state.next_id
+                                    },
+                                    name: name.as_str().try_into().unwrap(),
+                                    description: description.as_str().try_into().unwrap(),
+                                    project_type,
+                                    expensive,
+                                };
+                                let method = if editing_id.is_some() { "PUT" } else { "POST" };
 
-            // 2. Content Area (Centered, on top of backdrop)
-            // We give it a distinct ID so it floats separately. Order::Foreground means it paints after standard implementation.
-            // Since we call this AFTER the backdrop area, it should render on top in the same layer.
-            egui::Area::new(egui::Id::new("form_content"))
-                .order(egui::Order::Foreground)
-                .pivot(egui::Align2::CENTER_CENTER)
-                .fixed_pos(ui.ctx().viewport_rect().center())
-                .interactable(true)
-                .show(ui.ctx(), |ui| {
-                    // Frame for the "window" look
-                    let frame = egui::Frame::window(&ui.ctx().style())
-                        .fill(colors.panel)
-                        .inner_margin(24.0)
-                        .corner_radius(12.0)
-                        .shadow(egui::Shadow::default());
+                                let body = serde_json::to_vec(&p).unwrap();
+                                let headers =
+                                    ehttp::Headers::new(&[("Content-Type", "application/json")]);
+                                #[cfg(target_arch = "wasm32")]
+                                let request = ehttp::Request {
+                                    method: method.to_string(),
+                                    url: format!("{}/project", API_URL),
+                                    body,
+                                    headers,
+                                    mode: ehttp::Mode::Cors,
+                                };
+                                #[cfg(not(target_arch = "wasm32"))]
+                                let request = ehttp::Request {
+                                    method: method.to_string(),
+                                    url: format!("{}/project", API_URL),
+                                    body,
+                                    headers,
+                                };
 
-                    let response = frame.show(ui, |ui| {
-                        ui.set_min_width(320.0);
-                        ui.set_max_width(400.0);
-
-                        // Title
-                        ui.heading(
-                            egui::RichText::new(title)
-                                .strong()
-                                .color(colors.text_primary),
-                        );
-                        ui.add_space(16.0);
-
-                        // Form
-                        match self.generic_form.show(ui, submit_label, colors) {
-                            FormAction::Cancel => {
-                                self.show_popup = false;
-                                self.generic_form.reset();
-                                self.editing_id = None;
+                                let tx = tx.clone();
+                                ehttp::fetch(request, move |response| {
+                                    if let Ok(resp) = response {
+                                        if resp.status == 200 {
+                                            let _ = tx.send(AppMsg::Reload);
+                                        }
+                                    }
+                                });
                             }
-                            FormAction::AddOrUpdate {
-                                item_type,
-                                name,
-                                description,
-                                project_type,
-                                expensive,
-                                email,
-                                active,
-                                price,
-                                category,
-                            } => {
-                                match item_type {
-                                    ItemType::Project => {
-                                        if let Some(id) = self.editing_id {
-                                            let _ = state.update_project(
-                                                id,
-                                                &name,
-                                                &description,
-                                                project_type,
-                                                expensive,
-                                            );
-                                        } else {
-                                            let _ = state.add_project(
-                                                &name,
-                                                &description,
-                                                project_type,
-                                                expensive,
-                                            );
+                            ItemType::Customer => {
+                                let c = Customer {
+                                    id: if let Some(id) = *editing_id {
+                                        id
+                                    } else {
+                                        state.next_id
+                                    },
+                                    name: name.as_str().try_into().unwrap(),
+                                    email: email.as_str().try_into().unwrap(),
+                                    active,
+                                };
+                                let method = if editing_id.is_some() { "PUT" } else { "POST" };
+
+                                let body = serde_json::to_vec(&c).unwrap();
+                                let headers =
+                                    ehttp::Headers::new(&[("Content-Type", "application/json")]);
+                                #[cfg(target_arch = "wasm32")]
+                                let request = ehttp::Request {
+                                    method: method.to_string(),
+                                    url: format!("{}/customer", API_URL),
+                                    body,
+                                    headers,
+                                    mode: ehttp::Mode::Cors,
+                                };
+                                #[cfg(not(target_arch = "wasm32"))]
+                                let request = ehttp::Request {
+                                    method: method.to_string(),
+                                    url: format!("{}/customer", API_URL),
+                                    body,
+                                    headers,
+                                };
+
+                                let tx = tx.clone();
+                                ehttp::fetch(request, move |response| {
+                                    if let Ok(resp) = response {
+                                        if resp.status == 200 {
+                                            let _ = tx.send(AppMsg::Reload);
                                         }
                                     }
-                                    ItemType::Customer => {
-                                        if let Some(id) = self.editing_id {
-                                            let _ =
-                                                state.update_customer(id, &name, &email, active);
-                                        } else {
-                                            let _ = state.add_customer(&name, &email, active);
-                                        }
-                                    }
-                                    ItemType::Product => {
-                                        if let Some(id) = self.editing_id {
-                                            let _ =
-                                                state.update_product(id, &name, price, category);
-                                        } else {
-                                            let _ = state.add_product(&name, price, category);
-                                        }
-                                    }
-                                }
-                                self.show_popup = false;
-                                self.generic_form.reset();
-                                self.editing_id = None;
+                                });
                             }
-                            FormAction::None => {}
+                            ItemType::Product => {
+                                let p = Product {
+                                    id: if let Some(id) = *editing_id {
+                                        id
+                                    } else {
+                                        state.next_id
+                                    },
+                                    name: name.as_str().try_into().unwrap(),
+                                    price,
+                                    category,
+                                };
+                                let method = if editing_id.is_some() { "PUT" } else { "POST" };
+
+                                let body = serde_json::to_vec(&p).unwrap();
+                                let headers =
+                                    ehttp::Headers::new(&[("Content-Type", "application/json")]);
+                                #[cfg(target_arch = "wasm32")]
+                                let request = ehttp::Request {
+                                    method: method.to_string(),
+                                    url: format!("{}/product", API_URL),
+                                    body,
+                                    headers,
+                                    mode: ehttp::Mode::Cors,
+                                };
+                                #[cfg(not(target_arch = "wasm32"))]
+                                let request = ehttp::Request {
+                                    method: method.to_string(),
+                                    url: format!("{}/product", API_URL),
+                                    body,
+                                    headers,
+                                };
+
+                                let tx = tx.clone();
+                                ehttp::fetch(request, move |response| {
+                                    if let Ok(resp) = response {
+                                        if resp.status == 200 {
+                                            let _ = tx.send(AppMsg::Reload);
+                                        }
+                                    }
+                                });
+                            }
                         }
-                    });
-
-                    // IMPORTANT: Consume clicks on the frame so they don't fall through to the backdrop.
-                    // This is the "blocker".
-                    if response.response.interact(egui::Sense::click()).clicked() {
-                        // Swallowed
+                        return true; // Signal to close
                     }
-                });
+                    FormAction::None => {
+                        return false;
+                    }
+                }
+            });
 
-            if !open {
-                self.show_popup = false;
-                self.generic_form.reset();
-                self.editing_id = None;
-            }
+        // Handle External Close (captured by Modal) OR Internal Close (returned true)
+        if let Some(true) = should_close {
+            self.show_popup = false;
+        }
+
+        // Cleanup if closed
+        if !self.show_popup {
+            self.generic_form.reset();
+            self.editing_id = None;
         }
 
         ui.add_space(20.0);
@@ -300,7 +347,44 @@ impl PageImpl for ItemList {
                     ui.add_space(5.0);
                 }
                 if let Some(idx) = to_delete {
-                    state.delete_project(idx);
+                    let p = &state.projects[idx];
+                    let tx = tx.clone();
+                    // We need a unique ID struct.
+                    // Construct JSON manually for simplicity to avoid overhead of creating a dedicated newtype struct just for the ID.
+                    // e.g., {"id": 123}
+                    let body = format!("{{\"id\": {}}}", p.id).into_bytes();
+
+                    let headers = ehttp::Headers::new(&[("Content-Type", "application/json")]);
+
+                    // Platform-specific Request Configuration:
+                    // - WASM: Requires `mode: Cors` to handle Cross-Origin Resource Sharing.
+                    // - Native: Standard request.
+                    #[cfg(target_arch = "wasm32")]
+                    let request = ehttp::Request {
+                        method: "DELETE".to_string(),
+                        url: format!("{}/project", API_URL),
+                        body,
+                        headers,
+                        mode: ehttp::Mode::Cors,
+                    };
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let request = ehttp::Request {
+                        method: "DELETE".to_string(),
+                        url: format!("{}/project", API_URL),
+                        body,
+                        headers,
+                    };
+
+                    ehttp::fetch(request, move |response| {
+                        if let Ok(resp) = response {
+                            if resp.status == 200 {
+                                let _ = tx.send(AppMsg::Reload);
+                            } else {
+                                let _ = tx
+                                    .send(AppMsg::Error(format!("Delete Failed: {}", resp.status)));
+                            }
+                        }
+                    });
                 }
             }
             ItemType::Customer => {
@@ -348,7 +432,37 @@ impl PageImpl for ItemList {
                     ui.add_space(5.0);
                 }
                 if let Some(idx) = to_delete {
-                    state.delete_customer(idx);
+                    let c = &state.customers[idx];
+                    let tx = tx.clone();
+                    let body = format!("{{\"id\": {}}}", c.id).into_bytes();
+                    let headers = ehttp::Headers::new(&[("Content-Type", "application/json")]);
+
+                    #[cfg(target_arch = "wasm32")]
+                    let request = ehttp::Request {
+                        method: "DELETE".to_string(),
+                        url: format!("{}/customer", API_URL),
+                        body,
+                        headers,
+                        mode: ehttp::Mode::Cors,
+                    };
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let request = ehttp::Request {
+                        method: "DELETE".to_string(),
+                        url: format!("{}/customer", API_URL),
+                        body,
+                        headers,
+                    };
+
+                    ehttp::fetch(request, move |response| {
+                        if let Ok(resp) = response {
+                            if resp.status == 200 {
+                                let _ = tx.send(AppMsg::Reload);
+                            } else {
+                                let _ = tx
+                                    .send(AppMsg::Error(format!("Delete Failed: {}", resp.status)));
+                            }
+                        }
+                    });
                 }
             }
             ItemType::Product => {
@@ -396,7 +510,37 @@ impl PageImpl for ItemList {
                     ui.add_space(5.0);
                 }
                 if let Some(idx) = to_delete {
-                    state.delete_product(idx);
+                    let p = &state.products[idx];
+                    let tx = tx.clone();
+                    let body = format!("{{\"id\": {}}}", p.id).into_bytes();
+                    let headers = ehttp::Headers::new(&[("Content-Type", "application/json")]);
+
+                    #[cfg(target_arch = "wasm32")]
+                    let request = ehttp::Request {
+                        method: "DELETE".to_string(),
+                        url: format!("{}/product", API_URL),
+                        body,
+                        headers,
+                        mode: ehttp::Mode::Cors,
+                    };
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let request = ehttp::Request {
+                        method: "DELETE".to_string(),
+                        url: format!("{}/product", API_URL),
+                        body,
+                        headers,
+                    };
+
+                    ehttp::fetch(request, move |response| {
+                        if let Ok(resp) = response {
+                            if resp.status == 200 {
+                                let _ = tx.send(AppMsg::Reload);
+                            } else {
+                                let _ = tx
+                                    .send(AppMsg::Error(format!("Delete Failed: {}", resp.status)));
+                            }
+                        }
+                    });
                 }
             }
         });

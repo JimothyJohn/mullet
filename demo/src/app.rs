@@ -1,8 +1,23 @@
 use app_core::AppState as CoreState;
 use eframe::egui;
 use mullet::{Colors, MulletState, Theme};
+use std::sync::mpsc::{Receiver, Sender};
 
 use crate::pages::{About, ItemList, PageImpl};
+
+/// The base URL for the backend API
+// #[cfg(not(debug_assertions))]
+pub const API_URL: &str = "https://wuhcykll3b.execute-api.us-east-1.amazonaws.com";
+
+// #[cfg(debug_assertions)]
+// pub const API_URL: &str = "http://127.0.0.1:9000";
+
+/// Internal messages for asynchronous state management
+pub enum AppMsg {
+    StateLoaded(CoreState),
+    Error(String),
+    Reload,
+}
 
 #[derive(PartialEq)]
 /// High-level navigation states for the application.
@@ -21,17 +36,57 @@ pub struct DemoApp {
     current_page: PageEnum,
     page_about: About,
     page_item_list: ItemList,
+
+    // Async Communication
+    rx: Receiver<AppMsg>,
+    tx: Sender<AppMsg>,
+    loading: bool,
 }
 
 impl Default for DemoApp {
     fn default() -> Self {
+        let (tx, rx) = std::sync::mpsc::channel();
+
+        // Trigger initial load
+        let tx_clone = tx.clone();
+        fetch_state(tx_clone);
+
         Self {
             core: CoreState::new(),
             current_page: PageEnum::Home,
             page_about: About,
             page_item_list: ItemList::default(),
+            rx,
+            tx,
+            loading: true,
         }
     }
+}
+
+/// Asynchronously fetch the latest application state from the backend.
+///
+/// This function spawns an `ehttp` request and sends the result back via the provided channel.
+fn fetch_state(tx: Sender<AppMsg>) {
+    let request = ehttp::Request::get(format!("{}/state", API_URL));
+    ehttp::fetch(request, move |response| match response {
+        Ok(resp) => {
+            if resp.status == 200 {
+                match serde_json::from_slice::<CoreState>(&resp.bytes) {
+                    Ok(state) => {
+                        let _ = tx.send(AppMsg::StateLoaded(state));
+                    }
+                    Err(e) => {
+                        let _ = tx.send(AppMsg::Error(format!("Parse Error: {}", e)));
+                    }
+                }
+            } else {
+                let _ = tx.send(AppMsg::Error(format!("Error: Status {}", resp.status_text)));
+            }
+        }
+        Err(e) => {
+            let _ = tx.send(AppMsg::Error(format!("Network Error: {}", e)));
+        }
+    });
 }
 
 impl MulletState for DemoApp {
@@ -40,6 +95,32 @@ impl MulletState for DemoApp {
     }
 
     fn render_content(&mut self, ui: &mut egui::Ui, _theme: &Theme, colors: &Colors) {
+        // Handle Async Messages
+        while let Ok(msg) = self.rx.try_recv() {
+            match msg {
+                AppMsg::StateLoaded(state) => {
+                    self.core = state;
+                    self.loading = false;
+                }
+                AppMsg::Error(e) => {
+                    tracing::error!("API Error: {}", e);
+                    self.loading = false;
+                }
+                AppMsg::Reload => {
+                    self.loading = true;
+                    // Trigger fetch again
+                    fetch_state(self.tx.clone());
+                }
+            }
+        }
+
+        if self.loading {
+            ui.centered_and_justified(|ui| {
+                ui.spinner();
+            });
+            return;
+        }
+
         match self.current_page {
             PageEnum::Home => {
                 // Pulse Animation logic (Simplified manually or copied from original)
@@ -72,8 +153,10 @@ impl MulletState for DemoApp {
                     });
                 });
             }
-            PageEnum::About => self.page_about.show(ui, &mut self.core, colors),
-            PageEnum::Dashboard => self.page_item_list.show(ui, &mut self.core, colors),
+            PageEnum::About => self.page_about.show(ui, &mut self.core, colors, &self.tx),
+            PageEnum::Dashboard => self
+                .page_item_list
+                .show(ui, &mut self.core, colors, &self.tx),
             PageEnum::Contact => {
                 ui.vertical_centered(|ui| {
                     ui.add_space(50.0);

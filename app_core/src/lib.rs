@@ -1,26 +1,38 @@
 #![no_std]
+#![warn(missing_docs)]
+//! Core application logic and types.
 
 use heapless::String;
 use serde::{Deserialize, Serialize};
 
+/// The different pages in the application info structure
 #[derive(Clone, Default, PartialEq, Debug, Serialize, Deserialize)]
 pub enum Page {
+    /// The home page
     #[default]
     Home, // Was Cover (Pulse)
-    About,     // Was Home (Advin info)
+    /// The about page
+    About, // Was Home (Advin info)
+    /// The dashboard page
     Dashboard, // Was Work
+    /// The contact page
     Contact,
 }
 
+/// Type of project
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub enum ProjectType {
+    /// Initial phase
     #[default]
     One,
+    /// Second phase
     Two,
+    /// Third phase
     Three,
 }
 
 impl ProjectType {
+    /// Returns all project type variants
     pub fn all() -> [ProjectType; 3] {
         [ProjectType::One, ProjectType::Two, ProjectType::Three]
     }
@@ -36,16 +48,22 @@ impl core::fmt::Display for ProjectType {
     }
 }
 
+/// Product category
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub enum CategoryEnum {
+    /// Electronic devices
     #[default]
     Electronics,
+    /// Apparel
     Clothing,
+    /// Literature
     Books,
+    /// Other items
     Other,
 }
 
 impl CategoryEnum {
+    /// Returns all category variants
     pub fn all() -> [CategoryEnum; 4] {
         [
             CategoryEnum::Electronics,
@@ -67,37 +85,59 @@ impl core::fmt::Display for CategoryEnum {
     }
 }
 
+/// Customer data
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct Customer {
+    /// Unique ID
     pub id: usize,
+    /// Customer name
     pub name: String<64>,
+    /// Customer email
     pub email: String<64>,
+    /// Active status
     pub active: bool,
 }
 
+/// Product data
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct Product {
+    /// Unique ID
     pub id: usize,
+    /// Product name
     pub name: String<64>,
+    /// Product price
     pub price: f32,
+    /// Product category
     pub category: CategoryEnum,
 }
 
+/// Project data
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct Project {
+    /// Unique ID
     pub id: usize,
+    /// Project name
     pub name: String<64>,
+    /// Project description
     pub description: String<256>,
+    /// Project type classification
     pub project_type: ProjectType,
+    /// Is the project expensive?
     pub expensive: bool,
 }
 
+/// The shared state of the application
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct AppState {
+    /// The currently active page
     pub current_page: Page,
+    /// List of projects
     pub projects: heapless::Vec<Project, 16>,
+    /// List of customers
     pub customers: heapless::Vec<Customer, 16>,
+    /// List of products
     pub products: heapless::Vec<Product, 16>,
+    /// Next available ID for new items
     pub next_id: usize,
 }
 
@@ -164,12 +204,14 @@ impl AppState {
         }
     }
 
+    /// Sets the current page
     pub fn set_page(&mut self, page: Page) {
         self.current_page = page;
     }
 
     // --- Projects ---
 
+    /// Adds a new project
     pub fn add_project(
         &mut self,
         name: &str,
@@ -200,6 +242,7 @@ impl AppState {
         Ok(())
     }
 
+    /// Updates an existing project
     pub fn update_project(
         &mut self,
         id: usize,
@@ -230,6 +273,7 @@ impl AppState {
         Ok(())
     }
 
+    /// Deletes a project by index
     pub fn delete_project(&mut self, index: usize) {
         if index < self.projects.len() {
             self.projects.remove(index);
@@ -238,6 +282,7 @@ impl AppState {
 
     // --- Customers ---
 
+    /// Adds a new customer
     pub fn add_customer(
         &mut self,
         name: &str,
@@ -265,6 +310,7 @@ impl AppState {
         Ok(())
     }
 
+    /// Updates an existing customer
     pub fn update_customer(
         &mut self,
         id: usize,
@@ -292,6 +338,7 @@ impl AppState {
         Ok(())
     }
 
+    /// Deletes a customer by index
     pub fn delete_customer(&mut self, index: usize) {
         if index < self.customers.len() {
             self.customers.remove(index);
@@ -300,6 +347,7 @@ impl AppState {
 
     // --- Products ---
 
+    /// Adds a new product
     pub fn add_product(
         &mut self,
         name: &str,
@@ -326,6 +374,7 @@ impl AppState {
         Ok(())
     }
 
+    /// Updates an existing product
     pub fn update_product(
         &mut self,
         id: usize,
@@ -352,6 +401,7 @@ impl AppState {
         Ok(())
     }
 
+    /// Deletes a product by index
     pub fn delete_product(&mut self, index: usize) {
         if index < self.products.len() {
             self.products.remove(index);
@@ -510,5 +560,161 @@ mod tests {
         let initial_count = state.products.len();
         state.delete_product(0);
         assert_eq!(state.products.len(), initial_count - 1);
+    }
+
+    #[test]
+    fn test_set_page() {
+        let mut state = AppState::new();
+        state.set_page(Page::Dashboard);
+        assert_eq!(state.current_page, Page::Dashboard);
+    }
+
+    #[test]
+    fn test_project_type_display() {
+        use core::fmt::Write;
+        let mut s = String::<32>::new();
+        write!(s, "{}", ProjectType::One).unwrap();
+        assert_eq!(s, "One");
+        s.clear();
+        write!(s, "{}", ProjectType::Two).unwrap();
+        assert_eq!(s, "Two");
+        s.clear();
+        write!(s, "{}", ProjectType::Three).unwrap();
+        assert_eq!(s, "Three");
+    }
+
+    #[test]
+    fn test_project_type_all() {
+        let all = ProjectType::all();
+        assert_eq!(all.len(), 3);
+        assert!(all.contains(&ProjectType::One));
+        assert!(all.contains(&ProjectType::Two));
+        assert!(all.contains(&ProjectType::Three));
+    }
+
+    #[test]
+    fn test_category_display() {
+        use core::fmt::Write;
+        let mut s = String::<32>::new();
+        write!(s, "{}", CategoryEnum::Electronics).unwrap();
+        assert_eq!(s, "Electronics");
+        s.clear();
+        write!(s, "{}", CategoryEnum::Clothing).unwrap();
+        assert_eq!(s, "Clothing");
+        s.clear();
+        write!(s, "{}", CategoryEnum::Books).unwrap();
+        assert_eq!(s, "Books");
+        s.clear();
+        write!(s, "{}", CategoryEnum::Other).unwrap();
+        assert_eq!(s, "Other");
+    }
+
+    #[test]
+    fn test_category_all() {
+        let all = CategoryEnum::all();
+        assert_eq!(all.len(), 4);
+        assert!(all.contains(&CategoryEnum::Electronics));
+        assert!(all.contains(&CategoryEnum::Clothing));
+        assert!(all.contains(&CategoryEnum::Books));
+        assert!(all.contains(&CategoryEnum::Other));
+    }
+
+    #[test]
+    fn test_add_project_limits() {
+        let mut state = AppState::new();
+        // Test name too long
+        let long_name = "a".repeat(65);
+        let result = state.add_project(&long_name, "Desc", ProjectType::One, true);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Name too long");
+
+        // Test description too long
+        let long_desc = "a".repeat(257);
+        let result = state.add_project("Name", &long_desc, ProjectType::One, true);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Description too long");
+    }
+
+    #[test]
+    fn test_add_customer_limits() {
+        let mut state = AppState::new();
+        // Test name too long
+        let long_name = "a".repeat(65);
+        let result = state.add_customer(&long_name, "email@example.com", true);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Name too long");
+
+        // Test email too long
+        let long_email = "a".repeat(65);
+        let result = state.add_customer("Name", &long_email, true);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Email too long");
+
+        // Empty check
+        let result = state.add_customer("", "email", true);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Customer name cannot be empty");
+    }
+
+    #[test]
+    fn test_add_product_limits() {
+        let mut state = AppState::new();
+        // Test name too long
+        let long_name = "a".repeat(65);
+        let result = state.add_product(&long_name, 10.0, CategoryEnum::Other);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Name too long");
+
+        // Empty check
+        let result = state.add_product("", 10.0, CategoryEnum::Other);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Product name cannot be empty");
+    }
+
+    #[test]
+    fn test_capacity_limits() {
+        use core::fmt::Write;
+        let mut state = AppState::new();
+        // Fill projects
+        // Currently has 3. capacity is 16. need 13 more.
+        for i in 0..13 {
+            let mut name = String::<64>::new();
+            write!(name, "P{}", i).unwrap();
+            state
+                .add_project(&name, "Desc", ProjectType::One, false)
+                .unwrap();
+        }
+        assert_eq!(state.projects.len(), 16);
+        let result = state.add_project("Overflow", "Desc", ProjectType::One, false);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Project list full");
+
+        // Validate customers matches capacity
+        let mut state_c = AppState::new();
+        // Currently 1. capacity 16. need 15 more.
+        for i in 0..15 {
+            let mut name = String::<64>::new();
+            write!(name, "C{}", i).unwrap();
+            state_c.add_customer(&name, "email", true).unwrap();
+        }
+        assert_eq!(state_c.customers.len(), 16);
+        let result = state_c.add_customer("Overflow", "email", true);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Customer list full");
+
+        // Validate products matches capacity
+        let mut state_p = AppState::new();
+        // Currently 1. capacity 16. need 15 more.
+        for i in 0..15 {
+            let mut name = String::<64>::new();
+            write!(name, "P{}", i).unwrap();
+            state_p
+                .add_product(&name, 10.0, CategoryEnum::Other)
+                .unwrap();
+        }
+        assert_eq!(state_p.products.len(), 16);
+        let result = state_p.add_product("Overflow", 10.0, CategoryEnum::Other);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "Product list full");
     }
 }

@@ -2,17 +2,98 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Mullet Demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="A demo of the Mullet Framework - A portable, immediate-mode GUI framework in Rust.">
+    <meta name="keywords" content="Rust, GUI, egui, WASM, WebAssembly, Framework">
+    <meta name="author" content="Mullet Framework Team">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Mullet Framework Demo">
+    <meta property="og:description" content="Experience the portability of the Mullet Framework directly in your browser.">
+    
+    <title>Mullet Framework Demo</title>
+    
     <style>
+        /* Base Resets */
         html { touch-action: manipulation; }
-        body { background: #F2F0E9; overflow: hidden; margin: 0; padding: 0; width: 100%; height: 100%; }
-        canvas { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        body { 
+            background: #F2ECE4; /* Isabelline */
+            margin: 0; 
+            padding: 0; 
+            width: 100%; 
+            height: 100%; 
+            overflow: hidden;
+            font-family: 'Comfortaa', sans-serif;
+        }
+
+        /* Canvas Positioning - Must be absolute to sit on top of loading screen */
+        canvas { 
+            display: block; 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            z-index: 10; /* Ensure canvas covers loading screen when loaded */
+        }
+
+        /* Loading Screen Styling */
+        #loading_screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #F2ECE4; /* Isabelline */
+            z-index: 1;
+            color: #3E3226; /* Dark Cafe Noir */
+            user-select: none;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #E6DDD0; /* Bone/Darker Beige */
+            border-top: 4px solid #B08D55; /* Bronze/Lion */
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        .loading-text {
+            font-size: 1.2rem;
+            color: #3E3226;
+            animation: breathe 2s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes breathe {
+            0%, 100% { opacity: 0.6; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1.02); }
+        }
     </style>
+    
     <link href="assets/fonts/Comfortaa-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <link data-trunk rel="copy-dir" href="assets">
     <link data-trunk rel="rust" data-target-name="demo" data-wasm-opt="z" />
 </head>
 <body>
+    <!-- Loading Screen -->
+    <div id="loading_screen">
+        <div class="spinner"></div>
+        <div class="loading-text">Loading Mullet Demo...</div>
+    </div>
+    
+    <!-- App Canvas -->
     <canvas id="the_canvas_id"></canvas>
 </body>
 </html>

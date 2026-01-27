@@ -1,0 +1,2 @@
+createSrcSidebar('[["app_core",["",[],["lib.rs"]]],["backend",["",[],["db.rs","main.rs"]]],["demo",["",[["components",[],["generic_form.rs","mod.rs","modal.rs"]]],["app.rs","main.rs","pages.rs"]]],["mullet",["",[["ui",[],["mod.rs","style.rs","widgets.rs"]]],["lib.rs","traits.rs"]]]]');
+//{"start":19,"fragment_lengths":[31,40,106,86]}

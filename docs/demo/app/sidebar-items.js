@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["API_URL"],"enum":["AppMsg","PageEnum"],"fn":["fetch_state"],"struct":["DemoApp"]};

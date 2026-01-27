@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mullet Framework - Party in the Backend</title>
+    <style>
+        :root {
+            --bg-color: #FAF8F3;
+            --panel-color: #EFEBE0;
+            --text-primary: #4A4238;
+            --text-secondary: #7D7369;
+            --accent-color: #6B8E23;
+            --code-bg: #EAE6DA;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: var(--panel-color);
+            padding: 2rem 0;
+            text-align: center;
+            border-bottom: 4px solid var(--accent-color);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 3rem;
+            color: var(--text-primary);
+        }
+
+        .subtitle {
+            font-style: italic;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        h2 {
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 0.5rem;
+            margin-top: 2rem;
+        }
+
+        code {
+            background-color: var(--code-bg);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9em;
+        }
+
+        pre {
+            background-color: var(--code-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .notice {
+            background-color: var(--panel-color);
+            border-left: 4px solid var(--accent-color);
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 4rem;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Mullet Framework</h1>
+    <p class="subtitle">Business logic in the frontend, party in the backend.</p>
+</header>
+
+<div class="container">
+    <div class="notice">
+        <strong>Status:</strong> Mullet has been refactored into a reusable library! You can now build your own apps using the <code>mullet</code> crate.
+    </div>
+
+    <h2>Overview</h2>
+    <p>
+        <strong>Mullet</strong> is a lightweight, opinionated Rust GUI framework built on top of <code>egui</code> and <code>eframe</code>. 
+        It provides a standardized "Earthy" aesthetic, a built-in routing shell, responsive layouts, and a "party-ready" background authentication visualization (gradient mesh).
+    </p>
+
+    <h2>Architecture</h2>
+    <p>
+        The framework is designed to separate the <strong>Shell</strong> (Mullet) from the <strong>Content</strong> (Your App).
+    </p>
+    <ul>
+        <li><strong>mullet</strong>: The library crate. managing the window, event loop, theme, background, and menu.</li>
+        <li><strong>demo</strong>: An example implementation showing how to consume the library.</li>
+    </ul>
+
+    <h2>Getting Started</h2>
+    <p>To create a new Mullet app, add the dependency to your <code>Cargo.toml</code>:</p>
+<pre><code>[dependencies]
+mullet = { path = "../mullet" } # Or git dependency
+serde = "1.0"
+eframe = "0.33.3"
+</code></pre>
+
+    <h2>Implementing Your App</h2>
+    <p>Implement the <code>MulletState</code> trait to define your application's logic and UI:</p>
+
+<pre><code>use mullet::{MulletState, Theme, Colors};
+use eframe::egui;
+
+#[derive(Default)]
+struct MyApp {
+    // Your state here
+    counter: i32,
+}
+
+impl MulletState for MyApp {
+    fn app_title(&self) -> String {
+        "My Awesome App".to_string()
+    }
+
+    fn render_content(&mut self, ui: &mut egui::Ui, _theme: &Theme, colors: &Colors) {
+        ui.vertical_centered(|ui| {
+            ui.label(Theme::h1("Welcome", colors));
+            if ui.button("Click Me").clicked() {
+                self.counter += 1;
+            }
+            ui.label(format!("Count: {}", self.counter));
+        });
+    }
+}
+</code></pre>
+
+    <h2>Running the App</h2>
+    <p>In your `main.rs`, simply delegate to the Mullet runner:</p>
+
+<pre><code>#[cfg(not(target_arch = "wasm32"))]
+fn main() -> eframe::Result {
+    mullet::start_native::<MyApp>()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn main() {} /* WASM entry point */
+</code></pre>
+
+    <h2>Visual Style (The "Mullet" Look)</h2>
+    <p>
+        Mullet enforces a strict, earthy color palette that adapts to Light and Dark modes automatically. 
+        It provides helper methods in <code>Theme</code> to render standardized typography.
+    </p>
+    <ul>
+        <li><code>Theme::h1(text, colors)</code> - Page Headers</li>
+        <li><code>Theme::h2(text, colors)</code> - Section Headers</li>
+        <li><code>Theme::param_label(text, colors)</code> - Form Labels</li>
+    </ul>
+
+    <h2>Directory Structure</h2>
+<pre><code>.
+├── mullet/          # The Framework Library
+│   ├── src/
+│   │   ├── lib.rs   # Core App Shell
+│   │   ├── traits.rs# Public Traits
+│   │   └── ui/      # Internal UI Components
+├── demo/            # Example Consumption
+│   ├── src/
+│   │   ├── app.rs   # Implements MulletState
+│   │   ├── pages.rs # Your Page Logic
+│   │   └── main.rs  # Entry Point
+└── app_core/        # (Optional) Shared Data Models
+</code></pre>
+
+</div>
+
+<footer>
+    <p>Copyright 2026 advin.io &bull; Built with Rust</p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+# Look for UV and install it if not present
+if ! command -v uv &> /dev/null
+then
+    echo "Install uv with 'curl -LsSf https://astral.sh/uv/install.sh | sh'"
+    exit 1
+fi
+
+# Look for cargo and install it if not present
+if ! command -v cargo &> /dev/null
+then
+    echo "Install cargo with 'curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh'"
+    exit 1
+fi
+
+cargo check && \
+    cargo fmt && \
+    cargo test && \
+    cd demo && \
+    trunk serve

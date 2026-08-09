@@ -133,7 +133,7 @@ pub fn interact_icon_button(
         ui.painter().rect_stroke(
             visual_rect,
             egui::CornerRadius::same((size.x / 2.0) as u8),
-            egui::Stroke::new(1.0, colors.panel),
+            egui::Stroke::new(1.0_f32, colors.panel),
             egui::StrokeKind::Middle,
         );
     }

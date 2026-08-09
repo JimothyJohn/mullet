@@ -19,4 +19,3 @@ aws-config = { version = "1", features = ["behavior-version-latest"] }
 aws-sdk-dynamodb = "1"
 serde_dynamo = { version = "4", features = ["aws-sdk-dynamodb+1"] }
 async-trait = "0.1"
-uuid = { version = "1", features = ["v4", "serde"] }

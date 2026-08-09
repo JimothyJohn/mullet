@@ -421,7 +421,7 @@ mod tests {
         assert_eq!(state.next_id, 3);
         // Verify defaults
         assert_eq!(state.projects[0].project_type, ProjectType::One);
-        assert_eq!(state.projects[0].expensive, true);
+        assert!(state.projects[0].expensive);
     }
 
     #[test]
@@ -436,7 +436,7 @@ mod tests {
         assert_eq!(last_project.name, "New");
         assert_eq!(last_project.description, "Desc");
         assert_eq!(last_project.project_type, ProjectType::Two);
-        assert_eq!(last_project.expensive, true);
+        assert!(last_project.expensive);
     }
 
     #[test]
@@ -464,7 +464,7 @@ mod tests {
         assert_eq!(project.name, "Updated Name");
         assert_eq!(project.description, "Updated Desc");
         assert_eq!(project.project_type, ProjectType::Three);
-        assert_eq!(project.expensive, false);
+        assert!(!project.expensive);
     }
 
     #[test]
@@ -503,7 +503,7 @@ mod tests {
         let last = state.customers.last().unwrap();
         assert_eq!(last.name, "Bob");
         assert_eq!(last.email, "bob@example.com");
-        assert_eq!(last.active, false);
+        assert!(!last.active);
     }
 
     #[test]
@@ -516,7 +516,7 @@ mod tests {
         let customer = state.customers.iter().find(|c| c.id == id).unwrap();
         assert_eq!(customer.name, "Alice Updated");
         assert_eq!(customer.email, "new@alice.com");
-        assert_eq!(customer.active, false);
+        assert!(!customer.active);
     }
 
     #[test]

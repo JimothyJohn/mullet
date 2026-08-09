@@ -7,6 +7,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+/// Storage backend for projects, customers, and products.
 #[async_trait]
 pub trait Database: Send + Sync {
     /// Retrieve all projects

@@ -133,7 +133,7 @@ impl PageImpl for ItemList {
             .show(ui.ctx(), colors, |ui| {
                 match generic_form.show(ui, submit_label, colors) {
                     FormAction::Cancel => {
-                        return true; // Signal to close
+                        true // Signal to close
                     }
                     FormAction::AddOrUpdate {
                         item_type,
@@ -272,11 +272,9 @@ impl PageImpl for ItemList {
                                 });
                             }
                         }
-                        return true; // Signal to close
+                        true // Signal to close
                     }
-                    FormAction::None => {
-                        return false;
-                    }
+                    FormAction::None => false,
                 }
             });
 

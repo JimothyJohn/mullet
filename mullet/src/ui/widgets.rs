@@ -109,12 +109,10 @@ pub fn interact_icon_button(
 
     let bg_color = if filled {
         if is_hovered { colors.accent } else { colors.bg }
+    } else if is_hovered {
+        colors.panel.linear_multiply(0.5)
     } else {
-        if is_hovered {
-            colors.panel.linear_multiply(0.5)
-        } else {
-            Color32::TRANSPARENT
-        }
+        Color32::TRANSPARENT
     };
 
     let text_color = if filled && is_hovered {

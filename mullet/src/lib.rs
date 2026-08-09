@@ -62,13 +62,9 @@ impl<S: MulletState> MulletApp<S> {
         // Subtle Diagonal Gradient
         let colors = Theme::get(self.dark_mode);
 
-        // Gradient Colors: BG -> Slightly Darker/Lighter Variant
+        // Gradient Colors: BG -> panel variant (lighter in dark mode, darker in light mode)
         let color_start = colors.bg;
-        let color_end = if self.dark_mode {
-            colors.panel // Lighter in dark mode
-        } else {
-            colors.panel // Darker in light mode (based on palette)
-        };
+        let color_end = colors.panel;
 
         let rect = screen_rect;
         let mut mesh = egui::Mesh::default();

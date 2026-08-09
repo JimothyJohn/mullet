@@ -1,4 +1,7 @@
 #![warn(missing_docs)]
+//! Lambda HTTP backend serving the shared [`app_core`] state over a REST API.
+
+/// Database abstraction and DynamoDB / in-memory implementations.
 pub mod db;
 
 use app_core::{AppState, Customer, Page, Product, Project};
@@ -76,8 +79,8 @@ async fn handle_get_state(db: Arc<impl Database>) -> Result<Response<Body>, Erro
         tracing::error!("Get Projects Error: {}", e);
         Error::from(e)
     })?;
-    let customers = db.get_customers().await.map_err(|e| Error::from(e))?;
-    let products = db.get_products().await.map_err(|e| Error::from(e))?;
+    let customers = db.get_customers().await.map_err(Error::from)?;
+    let products = db.get_products().await.map_err(Error::from)?;
 
     let mut state = AppState::default();
     state.current_page = Page::Dashboard;
@@ -143,8 +146,8 @@ async fn handle_delete_project(
         id: usize,
     }
     let body = req.body();
-    let d: DeleteReq = serde_json::from_slice(body).map_err(|e| Error::from(e))?;
-    db.delete_project(d.id).await.map_err(|e| Error::from(e))?;
+    let d: DeleteReq = serde_json::from_slice(body).map_err(Error::from)?;
+    db.delete_project(d.id).await.map_err(Error::from)?;
     Ok(json_response("{\"status\": \"deleted\"}".into()))
 }
 
@@ -154,7 +157,7 @@ async fn handle_add_customer(
 ) -> Result<Response<Body>, Error> {
     let body = req.body();
     let c: Customer = serde_json::from_slice(body)?;
-    db.put_customer(c).await.map_err(|e| Error::from(e))?;
+    db.put_customer(c).await.map_err(Error::from)?;
     Ok(json_response("{\"status\": \"ok\"}".into()))
 }
 
@@ -164,7 +167,7 @@ async fn handle_update_customer(
 ) -> Result<Response<Body>, Error> {
     let body = req.body();
     let c: Customer = serde_json::from_slice(body)?;
-    db.update_customer(c).await.map_err(|e| Error::from(e))?;
+    db.update_customer(c).await.map_err(Error::from)?;
     Ok(json_response("{\"status\": \"updated\"}".into()))
 }
 
@@ -178,14 +181,14 @@ async fn handle_delete_customer(
     }
     let body = req.body();
     let d: DeleteReq = serde_json::from_slice(body)?;
-    db.delete_customer(d.id).await.map_err(|e| Error::from(e))?;
+    db.delete_customer(d.id).await.map_err(Error::from)?;
     Ok(json_response("{\"status\": \"deleted\"}".into()))
 }
 
 async fn handle_add_product(db: Arc<impl Database>, req: Request) -> Result<Response<Body>, Error> {
     let body = req.body();
     let p: Product = serde_json::from_slice(body)?;
-    db.put_product(p).await.map_err(|e| Error::from(e))?;
+    db.put_product(p).await.map_err(Error::from)?;
     Ok(json_response("{\"status\": \"ok\"}".into()))
 }
 
@@ -195,7 +198,7 @@ async fn handle_update_product(
 ) -> Result<Response<Body>, Error> {
     let body = req.body();
     let p: Product = serde_json::from_slice(body)?;
-    db.update_product(p).await.map_err(|e| Error::from(e))?;
+    db.update_product(p).await.map_err(Error::from)?;
     Ok(json_response("{\"status\": \"updated\"}".into()))
 }
 
@@ -209,7 +212,7 @@ async fn handle_delete_product(
     }
     let body = req.body();
     let d: DeleteReq = serde_json::from_slice(body)?;
-    db.delete_product(d.id).await.map_err(|e| Error::from(e))?;
+    db.delete_product(d.id).await.map_err(Error::from)?;
     Ok(json_response("{\"status\": \"deleted\"}".into()))
 }
 
@@ -348,6 +351,6 @@ mod tests {
 
         assert_eq!(updated.name, "New Name");
         assert_eq!(updated.email, "new@test.com");
-        assert_eq!(updated.active, true);
+        assert!(updated.active);
     }
 }

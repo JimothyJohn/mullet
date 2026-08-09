@@ -14,7 +14,7 @@ pub const API_URL: &str = "https://wuhcykll3b.execute-api.us-east-1.amazonaws.co
 
 /// Internal messages for asynchronous state management
 pub enum AppMsg {
-    StateLoaded(CoreState),
+    StateLoaded(Box<CoreState>),
     Error(String),
     Reload,
 }
@@ -73,7 +73,7 @@ fn fetch_state(tx: Sender<AppMsg>) {
             if resp.status == 200 {
                 match serde_json::from_slice::<CoreState>(&resp.bytes) {
                     Ok(state) => {
-                        let _ = tx.send(AppMsg::StateLoaded(state));
+                        let _ = tx.send(AppMsg::StateLoaded(Box::new(state)));
                     }
                     Err(e) => {
                         let _ = tx.send(AppMsg::Error(format!("Parse Error: {}", e)));
@@ -99,7 +99,7 @@ impl MulletState for DemoApp {
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
                 AppMsg::StateLoaded(state) => {
-                    self.core = state;
+                    self.core = *state;
                     self.loading = false;
                 }
                 AppMsg::Error(e) => {

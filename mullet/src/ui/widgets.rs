@@ -109,12 +109,10 @@ pub fn interact_icon_button(
 
     let bg_color = if filled {
         if is_hovered { colors.accent } else { colors.bg }
+    } else if is_hovered {
+        colors.panel.linear_multiply(0.5)
     } else {
-        if is_hovered {
-            colors.panel.linear_multiply(0.5)
-        } else {
-            Color32::TRANSPARENT
-        }
+        Color32::TRANSPARENT
     };
 
     let text_color = if filled && is_hovered {
@@ -135,7 +133,7 @@ pub fn interact_icon_button(
         ui.painter().rect_stroke(
             visual_rect,
             egui::CornerRadius::same((size.x / 2.0) as u8),
-            egui::Stroke::new(1.0, colors.panel),
+            egui::Stroke::new(1.0_f32, colors.panel),
             egui::StrokeKind::Middle,
         );
     }

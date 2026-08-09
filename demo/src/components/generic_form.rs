@@ -1,17 +1,12 @@
 use app_core::{CategoryEnum, ProjectType};
 use egui::Ui;
 
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug, Default)]
 pub enum ItemType {
+    #[default]
     Project,
     Customer,
     Product,
-}
-
-impl Default for ItemType {
-    fn default() -> Self {
-        Self::Project
-    }
 }
 
 // Helper to stringify ItemType for display
@@ -190,23 +185,21 @@ impl GenericForm {
                 if ui.button("Cancel").clicked() {
                     action = FormAction::Cancel;
                 }
-                if ui.button(submit_label).clicked() {
-                    if !self.name.is_empty() {
-                        action = FormAction::AddOrUpdate {
-                            item_type: self.item_type.clone(),
-                            name: self.name.clone(),
+                if ui.button(submit_label).clicked() && !self.name.is_empty() {
+                    action = FormAction::AddOrUpdate {
+                        item_type: self.item_type.clone(),
+                        name: self.name.clone(),
 
-                            description: self.description.clone(),
-                            project_type: self.project_type,
-                            expensive: self.expensive,
+                        description: self.description.clone(),
+                        project_type: self.project_type,
+                        expensive: self.expensive,
 
-                            email: self.email.clone(),
-                            active: self.active,
+                        email: self.email.clone(),
+                        active: self.active,
 
-                            price: self.price_string.parse().unwrap_or(0.0),
-                            category: self.category,
-                        };
-                    }
+                        price: self.price_string.parse().unwrap_or(0.0),
+                        category: self.category,
+                    };
                 }
             });
         });

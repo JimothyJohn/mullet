@@ -1,0 +1,40 @@
+# Baseline Dependabot config (see ~/.claude/templates/github/).
+# Weekly, grouped one-PR-per-ecosystem, targeting the `dev` integration
+# branch; the automerge workflow lands green PRs automatically and `dev` is
+# promoted to `master` by Nick's manual merge.
+# NOTE: Dependabot reads this file from the repo's DEFAULT branch only — it
+# is inert until this lands on master via the dev promotion.
+version: 2
+
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "deps"
+    groups:
+      minor-patch:
+        update-types: ["minor", "patch"]
+
+  # The SHA-pinned actions in .github/workflows/*.yml (checkout, rust-toolchain, ...).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+      - "ci"
+    commit-message:
+      prefix: "ci(actions)"
+    groups:
+      actions:
+        patterns:
+          - "*"
